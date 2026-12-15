@@ -1,0 +1,31 @@
+Flask>=3.1
+requests
+SQLAlchemy
+Werkzeug
+Flask_Login
+Flask_SqlAlchemy
+Flask_Migrate
+Flask_Restful
+Flask_Cors
+PyJWT
+pandas
+numpy
+matplotlib
+seaborn
+scikit-learn
+pymysql
+psycopg2-binary
+python_dotenv
+boto3
+pypdf
+cryptography
+python-docx
+torch
+torchvision
+# ---------------------------------------------------------
+# Face Recognition & ML Dependencies
+# ---------------------------------------------------------
+# insightface
+# onnxruntime
+# opencv-python
+tzdata  # zoneinfo data for the bell schedule on slim images
