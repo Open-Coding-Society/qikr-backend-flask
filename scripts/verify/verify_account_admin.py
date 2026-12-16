@@ -91,11 +91,11 @@ def main():
     with app.test_client() as c:
         login_api(c, "zz_student")  # active here, so the 403 comes from the role guard
         check("a non-staff account is refused on deactivate (403)",
-              c.post("/api/user/zz_mentor_pending/deactivate").status_code == 403)
+              c.post("/api/user/zz_mentor_pending/deactivate", json={}).status_code == 403)
     with app.test_client() as c:
         login_api(c, "zz_teacher")
         before = get("zz_mentor")
-        r = c.post("/api/user/zz_mentor/deactivate")
+        r = c.post("/api/user/zz_mentor/deactivate", json={})
         after = get("zz_mentor")
         check("a Teacher can deactivate an account (200)", r.status_code == 200 and after["active"] is False
               and after["state"] == "inactive", f"{r.status_code} {after}")
@@ -105,19 +105,30 @@ def main():
             login_api(m, "zz_mentor")
             check("a deactivated account is refused on protected endpoints (403)", m.get("/api/user").status_code == 403)
         check("a deactivated Mentor can be verified again (reactivation)",
-              c.post("/api/user/zz_mentor/verify").status_code == 200 and get("zz_mentor")["active"] is True)
-        check("deactivating an unknown uid is 404", c.post("/api/user/zz_nobody/deactivate").status_code == 404)
+              c.post("/api/user/zz_mentor/verify", json={}).status_code == 200 and get("zz_mentor")["active"] is True)
+        check("deactivating an unknown uid is 404",
+              c.post("/api/user/zz_nobody/deactivate", json={}).status_code == 404)
     with app.test_client() as c:
         login_api(c, "zz_admin")
-        check("an Admin can deactivate too", c.post("/api/user/zz_mentor_lapsed/deactivate").status_code == 200)
+        check("an Admin can deactivate too",
+              c.post("/api/user/zz_mentor_lapsed/deactivate", json={}).status_code == 200)
 
     # the table's buttons call the API with only the page's own login session (no separate token)
     with app.test_client() as c:
         c.post("/login", data={"username": "zz_teacher", "password": PASSWORD})
         check("the buttons work with the table page's own login session: Deactivate",
-              c.post("/api/user/zz_mentor/deactivate").status_code == 200 and get("zz_mentor")["active"] is False)
+              c.post("/api/user/zz_mentor/deactivate", json={}).status_code == 200
+              and get("zz_mentor")["active"] is False)
         check("the buttons work with the table page's own login session: Activate",
-              c.post("/api/user/zz_mentor/verify").status_code == 200 and get("zz_mentor")["active"] is True)
+              c.post("/api/user/zz_mentor/verify", json={}).status_code == 200 and get("zz_mentor")["active"] is True)
+        # a cross-site page can post a form or a bodyless request with the session cookie, but not a
+        # JSON body, so both routes refuse anything that is not a JSON object and change nothing
+        for action in ("deactivate", "verify"):
+            for label, extra in (("with no body", {}), ("as a form", {"data": {"x": "1"}})):
+                before = get("zz_mentor")
+                r = c.post(f"/api/user/zz_mentor/{action}", **extra)
+                check(f"{action} {label} is refused (400) and changes nothing",
+                      r.status_code == 400 and get("zz_mentor") == before, f"{r.status_code}")
 
     # put the accounts back to their starting states for the table checks
     with app.app_context():
@@ -200,19 +211,20 @@ def main():
 
     with app.test_client() as c:
         login_api(c, "zz_teacher")
-        r = c.post("/api/user/zz_admin/deactivate")
+        r = c.post("/api/user/zz_admin/deactivate", json={})
         check("a Teacher cannot deactivate an Admin (403) and the Admin stays active",
               r.status_code == 403 and get("zz_admin")["active"] is True, r.status_code)
     with app.test_client() as c:
         login_api(c, "zz_admin")
         check("an Admin can deactivate another Admin while another active Admin remains",
-              c.post("/api/user/zz_admin2/deactivate").status_code == 200 and get("zz_admin2")["active"] is False)
-        r = c.post("/api/user/zz_admin/deactivate")
+              c.post("/api/user/zz_admin2/deactivate", json={}).status_code == 200
+              and get("zz_admin2")["active"] is False)
+        r = c.post("/api/user/zz_admin/deactivate", json={})
         check("the last active Admin cannot be deactivated (409), not even by themselves",
               r.status_code == 409 and get("zz_admin")["active"] is True, f"{r.status_code} {r.get_json()}")
         check("a Teacher can be deactivated while another active Teacher remains",
-              c.post("/api/user/zz_teacher2/deactivate").status_code == 200)
-        r = c.post("/api/user/zz_teacher/deactivate")
+              c.post("/api/user/zz_teacher2/deactivate", json={}).status_code == 200)
+        r = c.post("/api/user/zz_teacher/deactivate", json={})
         check("the last active Teacher cannot be deactivated (409)", r.status_code == 409 and get("zz_teacher")["active"] is True,
               f"{r.status_code} {r.get_json()}")
     set_active("zz_admin2", True)
@@ -392,7 +404,7 @@ def main():
 
     with app.test_client() as c:
         login_api(c, "zz_teacher")
-        r = c.post("/api/user/zz_v_student/verify")
+        r = c.post("/api/user/zz_v_student/verify", json={})
         check("activating a student with no days covers the default (30)",
               r.status_code == 200 and get("zz_v_student")["active"] and abs(days_left("zz_v_student") - 30) < 0.01, days_left("zz_v_student"))
         r = c.post("/api/user/zz_v_student2/verify", json={"days": 10})
@@ -412,7 +424,7 @@ def main():
         r = c.post("/api/user/zz_v_mentor/verify", json={"days": 5})
         check("a Mentor always gets the full 365 days; days in the request are ignored",
               r.status_code == 200 and abs(days_left("zz_v_mentor") - 365) < 0.01, days_left("zz_v_mentor"))
-        r = c.post("/api/user/zz_v_teacher/verify")
+        r = c.post("/api/user/zz_v_teacher/verify", json={})
         check("a Teacher account can be activated too", r.status_code == 200 and get("zz_v_teacher")["active"] is True)
     with app.app_context():
         t = User.query.filter_by(_uid="zz_v_teacher").first()
@@ -432,7 +444,7 @@ def main():
     with patch.object(account_types, "_data", changed):
         with app.test_client() as c:
             login_api(c, "zz_teacher")
-            c.post("/api/user/zz_v_data/verify")
+            c.post("/api/user/zz_v_data/verify", json={})
         with app.app_context():
             u = User.query.filter_by(_uid="zz_v_data").first()
             m = User.query.filter_by(_uid="zz_mentor").first()

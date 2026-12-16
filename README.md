@@ -234,8 +234,9 @@ New accounts start inactive. The example creates a Mentor, which stays inactive
 (403 "Account pending verification" on protected endpoints) until a Teacher or
 Admin runs step 1b. A Teacher or Admin can activate any account, a student included;
 a student is also activated on their own when Google verifies their school email at
-sign-up. Activating a Mentor covers the full 365 days; for other accounts a body of
-`{"days": N}` sets how long (30 by default). The example
+sign-up. The verify and deactivate requests need a JSON object body (`{}` is enough), so a
+cross-site form cannot send them. Activating a Mentor covers the full 365 days; for other
+accounts a body of `{"days": N}` sets how long (30 by default). The example
 retains `dob`, but the create endpoint currently ignores it.
 
 These are manual checks, not automated assertions. REST Client does not run

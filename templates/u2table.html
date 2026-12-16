@@ -294,11 +294,11 @@
             button.addEventListener("click", function () {
                 const { uid, action } = this.dataset;
                 if (action === "deactivate" && !confirm(`Deactivate ${uid}? They will be blocked until verified again.`)) return;
-                const request = { method: "POST" };
+                // the server wants a JSON object body ({} for the default), so a cross-site form cannot do this
+                const request = { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" };
                 if (this.dataset.promptDays) {  // the number of days is the Teacher's or Admin's to choose
                     const answer = prompt(`Verify ${uid} for how many days?`, this.dataset.promptDays);
                     if (answer === null) return;
-                    request.headers = { "Content-Type": "application/json" };
                     request.body = JSON.stringify({ days: Number(answer) });
                 }
                 fetch(`/api/user/${uid}/${action}`, request)

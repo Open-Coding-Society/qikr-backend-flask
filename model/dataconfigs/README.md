@@ -10,6 +10,7 @@ something, or what a form offers, reads these files; it does not name a role, a 
 | `schools.json` | The schools a student can choose at sign-up | `model/schools.py` | `GET /api/signup-options` |
 | `permissions.json` | Who may make each request: open to anyone, any signed-in account, or only some roles | `model/permissions.py` | not sent |
 | `event_rules.json` | The event lifecycle, what each status allows, who may publish, an event's own roles, features, file kinds and sizes, the check-in code length, the S3 prefix, field size limits | `model/event_rules.py` | `GET /api/event/options` |
+| `site_content.json` | The site text an Admin may change from the admin page (keys and the most characters each), and the data file that keeps the changes | `model/site_content.py` | `GET /api/site-content` (the keys and the saved text) |
 | `jarvis.json` | The event types the Jarvis monitor may report, the room's timezone (where a day starts in the occupancy summary), and the size and paging limits | `model/jarvis_rules.py` | not sent |
 
 Each file is added to this folder in the change that makes its values data. Data files that are not
@@ -243,3 +244,12 @@ never ends up with nothing to choose.
 Still in code, and candidates to move here: the default role `"User"` in the model and the restore code,
 `User.is_teacher()`, the seeded accounts' roles, the password rule (it must stay in step with Spring's),
 the starter sections (CSP, CSSE, CSA), and the allowed origins for cross-origin requests.
+
+## site_content.json
+
+| Key | Meaning |
+|---|---|
+| `file` | The file in `instance/data/` that keeps the text an Admin changed, as `{key: text}`. Only changed text is kept; a key with none shows the page's own words. |
+| `fields` | The keys the frontend's admin page may change, each with the most characters its text may have. A key names a place on a page (the home page marks it `data-qikr-content="<key>"`), so a key added here also needs that mark and a box on the admin page. |
+
+`PUT /api/site-content` (Admin only) refuses a key that is not listed, text over its limit and control characters. Checked by `scripts/verify/verify_site_content.py`.

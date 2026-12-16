@@ -328,10 +328,14 @@ Content-Type: application/json
 POST {{baseUrl}}/api/user/staff_create_test/verify
 Content-Type: application/json
 
+{}
+
 ### 10.02 Verify nonexistent — expect 404
 ### @name verifyNonexistent
 POST {{baseUrl}}/api/user/does_not_exist_xyz/verify
 Content-Type: application/json
+
+{}
 
 ###############################################################
 # SECTION 11: SECTIONS

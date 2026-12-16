@@ -1,0 +1,32 @@
+{
+  "file": "site_content.json",
+  "fields": {
+    "hero.kicker": 120,
+    "hero.title.0": 120,
+    "hero.title.1": 120,
+    "hero.title.2": 120,
+    "hero.title.3": 120,
+    "hero.title.4": 120,
+    "hero.lead": 600,
+    "hero.button": 60,
+    "certified.label": 60,
+    "roles.title": 160,
+    "roles.subtitle": 300,
+    "partners.title": 160,
+    "testimonials.title": 160,
+    "learners.title": 160,
+    "use_cases.title": 160,
+    "how.title": 160,
+    "how.subtitle": 300,
+    "privacy.title": 160,
+    "privacy.heading": 300,
+    "privacy.text": 1000,
+    "privacy.note": 300,
+    "workspace.title": 160,
+    "contact.title": 160,
+    "contact.lines.0": 300,
+    "contact.lines.1": 300,
+    "contact.button": 60,
+    "footer.tagline": 600
+  }
+}
