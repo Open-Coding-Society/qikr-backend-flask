@@ -7,7 +7,7 @@
 
 Only the changed text is stored: a key with no saved text shows the page's own words, and saving an empty
 text for a key removes it. The text is plain text: the page puts it in with textContent, never as HTML.
-Reading and writing follow hacks/jokes.py: one JSON file, a shared lock to read and an exclusive one to write.
+Reading and writing follow hacks/jokes.py: one JSON file, a shared lock to read and an exclusive one to write (here on a\nlock file beside it, so a save can replace the store whole).
 The data file is read once, at startup, and bad data stops the app there with a message naming the key.
 load(path) reads another copy instead.
 """
@@ -66,22 +66,33 @@ def _store():
     return os.path.join(current_app.config["DATA_FOLDER"], RULES["file"])
 
 
-def read():
-    """The saved text, {key: text}. Keys the data file no longer lists are left out."""
-    path = _store()
+def _lock(exclusive):
+    """A lock on a file beside the store, so the store itself can be replaced whole while it is held."""
+    handle = open(_store() + ".lock", "a")
+    fcntl.flock(handle, fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
+    return handle
+
+
+def _load(path):
+    """The stored {key: text}, or None when the file is not a JSON object (a save then refuses to write over it)."""
     if not os.path.exists(path):
         return {}
     with open(path, encoding="utf-8") as fh:
-        fcntl.flock(fh, fcntl.LOCK_SH)
         try:
             data = json.load(fh)
         except ValueError:
-            data = {}
+            return None
+    return data if isinstance(data, dict) else None
+
+
+def read():
+    """The saved text, {key: text}. Keys the data file no longer lists are left out."""
+    with _lock(exclusive=False) as handle:
+        try:
+            data = _load(_store()) or {}
         finally:
-            fcntl.flock(fh, fcntl.LOCK_UN)
+            fcntl.flock(handle, fcntl.LOCK_UN)
     allowed = RULES["fields"]
-    if not isinstance(data, dict):
-        return {}
     return {key: text for key, text in data.items() if key in allowed and isinstance(text, str)}
 
 
@@ -106,27 +117,28 @@ def clean(changes):
 
 
 def save(changes):
-    """Keep checked changes and return all the saved text. An empty text removes that key's saved text."""
+    """Keep checked changes and return all the saved text. An empty text removes that key's saved text.
+
+    The whole read-change-write happens under one exclusive lock. The new text is written to a file beside the store
+    and moved over it in one step (os.replace), so a crash mid-write leaves the old text, never half a file. A store
+    that is not a JSON object is not written over: that would lose every earlier change."""
     path = _store()
-    with open(path, "a+", encoding="utf-8") as fh:
-        fcntl.flock(fh, fcntl.LOCK_EX)
+    with _lock(exclusive=True) as handle:
         try:
-            fh.seek(0)
-            try:
-                data = json.load(fh)
-            except ValueError:
-                data = {}
-            if not isinstance(data, dict):
-                data = {}
+            data = _load(path)
+            if data is None:
+                raise SiteContentError(f"The saved site text in {RULES['file']} can't be read; fix or remove that file first")
             for key, text in changes.items():
                 if text:
                     data[key] = text
                 else:
                     data.pop(key, None)
-            fh.seek(0)
-            fh.truncate()
-            json.dump(data, fh, ensure_ascii=False, indent=1, sort_keys=True)
-            fh.flush()
+            temp = f"{path}.{os.getpid()}.tmp"
+            with open(temp, "w", encoding="utf-8") as fh:
+                json.dump(data, fh, ensure_ascii=False, indent=1, sort_keys=True)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(temp, path)
         finally:
-            fcntl.flock(fh, fcntl.LOCK_UN)
+            fcntl.flock(handle, fcntl.LOCK_UN)
     return read()

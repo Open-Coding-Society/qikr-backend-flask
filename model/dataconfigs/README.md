@@ -244,3 +244,12 @@ never ends up with nothing to choose.
 Still in code, and candidates to move here: the default role `"User"` in the model and the restore code,
 `User.is_teacher()`, the seeded accounts' roles, the password rule (it must stay in step with Spring's),
 the starter sections (CSP, CSSE, CSA), and the allowed origins for cross-origin requests.
+
+## site_content.json
+
+| Key | Meaning |
+|---|---|
+| `file` | The file in `instance/data/` that keeps the text an Admin changed, as `{key: text}`. Only changed text is kept; a key with none shows the page's own words. |
+| `fields` | The keys the frontend's admin page may change, each with the most characters its text may have. A key names a place on a page (the home page marks it `data-qikr-content="<key>"`), so a key added here also needs that mark and a box on the admin page. |
+
+`PUT /api/site-content` (Admin only) refuses a key that is not listed, text over its limit and control characters. Checked by `scripts/verify/verify_site_content.py`.

@@ -19,6 +19,8 @@ instance/volumes/
 instance/data.json
 instance/data.json.*.bak
 instance/data/jokes.json
+instance/data/site_content.json
+instance/data/site_content.json.lock
 *user_management*.db
 # local run output and macOS metadata
 *.log

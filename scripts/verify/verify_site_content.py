@@ -121,6 +121,21 @@ def main():
     r = admin.put("/api/site-content", json={"content": {"hero.kicker": "<b>bold</b>"}})
     check("text that looks like HTML is stored as written, as text", r.get_json()["content"].get("hero.kicker") == "<b>bold</b>")
 
+    # A save replaces the file whole and leaves no temporary file behind
+    check("no temporary file is left beside the store", not [n for n in os.listdir(scratch) if n.endswith(".tmp")], os.listdir(scratch))
+    check("the store is a JSON object after every save", isinstance(json.load(open(store)), dict))
+
+    # A store that can't be read is not written over: that would lose every earlier change
+    with open(store, "w") as fh:
+        fh.write('{"hero.lead": "kept"')  # cut off mid-write
+    r = admin.put("/api/site-content", json={"content": {"hero.kicker": "new"}})
+    check("a save over a store that can't be read is refused (409)", r.status_code == 409 and (r.get_json() or {}).get("message"), (r.status_code, r.get_json()))
+    check("the unreadable store is left as it was", open(store).read() == '{"hero.lead": "kept"')
+    with app.test_client() as c:
+        r = c.get("/api/site-content")
+        check("reading an unreadable store answers no saved text, so the page keeps its own words", r.status_code == 200 and r.get_json()["content"] == {})
+    os.remove(store)
+
     # The data file is checked at startup
     def refuses(data, words):
         path = os.path.join(scratch, "bad.json")
