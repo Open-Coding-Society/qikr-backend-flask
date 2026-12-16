@@ -89,7 +89,8 @@ def main():
     check("an Admin changes it (PUT 200)", r.status_code == 200, (r.status_code, body))
     check("the text is trimmed and kept", body.get("content", {}).get(key) == "A changed lead", body.get("content"))
     with app.test_client() as c:
-        check("anyone then reads the changed text", c.get("/api/site-content").get_json()["content"].get(key) == "A changed lead")
+        check("anyone then reads the changed text",
+              c.get("/api/site-content").get_json()["content"].get(key) == "A changed lead")
     check("the change is in the data file", json.load(open(store)).get(key) == "A changed lead")
 
     # Bad changes are refused with a message naming the key, and change nothing
@@ -105,35 +106,41 @@ def main():
     }
     for what, payload in bad.items():
         r = admin.put("/api/site-content", json=payload)
-        check(f"{what} is refused (400)", r.status_code == 400 and (r.get_json() or {}).get("message"), (r.status_code, r.get_json()))
+        check(f"{what} is refused (400)",
+              r.status_code == 400 and (r.get_json() or {}).get("message"), (r.status_code, r.get_json()))
     r = admin.put("/api/site-content", data="not json", content_type="text/plain")
     check("a body that is not JSON is refused (400)", r.status_code == 400, r.status_code)
     check("refused changes left the saved text as it was", json.load(open(store)) == before)
 
     # A newline is kept (a lead can have two lines); an empty text goes back to the page's own words
     r = admin.put("/api/site-content", json={"content": {"privacy.text": "Line one\nLine two"}})
-    check("a newline in text is kept", r.status_code == 200 and r.get_json()["content"].get("privacy.text") == "Line one\nLine two")
+    check("a newline in text is kept",
+          r.status_code == 200 and r.get_json()["content"].get("privacy.text") == "Line one\nLine two")
     r = admin.put("/api/site-content", json={"content": {key: ""}})
     check("an empty text removes that key's saved text", r.status_code == 200 and key not in r.get_json()["content"])
     check("other saved text is untouched", r.get_json()["content"].get("hero.kicker") == "Kicker")
 
     # Text that looks like HTML is kept as text: the page shows it with textContent
     r = admin.put("/api/site-content", json={"content": {"hero.kicker": "<b>bold</b>"}})
-    check("text that looks like HTML is stored as written, as text", r.get_json()["content"].get("hero.kicker") == "<b>bold</b>")
+    check("text that looks like HTML is stored as written, as text",
+          r.get_json()["content"].get("hero.kicker") == "<b>bold</b>")
 
     # A save replaces the file whole and leaves no temporary file behind
-    check("no temporary file is left beside the store", not [n for n in os.listdir(scratch) if n.endswith(".tmp")], os.listdir(scratch))
+    check("no temporary file is left beside the store",
+          not [n for n in os.listdir(scratch) if n.endswith(".tmp")], os.listdir(scratch))
     check("the store is a JSON object after every save", isinstance(json.load(open(store)), dict))
 
     # A store that can't be read is not written over: that would lose every earlier change
     with open(store, "w") as fh:
         fh.write('{"hero.lead": "kept"')  # cut off mid-write
     r = admin.put("/api/site-content", json={"content": {"hero.kicker": "new"}})
-    check("a save over a store that can't be read is refused (409)", r.status_code == 409 and (r.get_json() or {}).get("message"), (r.status_code, r.get_json()))
+    check("a save over a store that can't be read is refused (409)",
+          r.status_code == 409 and (r.get_json() or {}).get("message"), (r.status_code, r.get_json()))
     check("the unreadable store is left as it was", open(store).read() == '{"hero.lead": "kept"')
     with app.test_client() as c:
         r = c.get("/api/site-content")
-        check("reading an unreadable store answers no saved text, so the page keeps its own words", r.status_code == 200 and r.get_json()["content"] == {})
+        check("reading an unreadable store answers no saved text, so the page keeps its own words",
+              r.status_code == 200 and r.get_json()["content"] == {})
     os.remove(store)
 
     # The data file is checked at startup
@@ -148,10 +155,14 @@ def main():
         return False
     good = site_content.load()
     check("site_content.json itself loads", good["fields"] == fields)
-    check("a key that is not dotted lowercase words is refused at startup", refuses({"file": "x.json", "fields": {"Hero Lead": 10}}, "lowercase words"))
-    check("a limit that is not a whole number is refused at startup", refuses({"file": "x.json", "fields": {"hero.lead": "10"}}, "whole number"))
-    check("a huge limit is refused at startup", refuses({"file": "x.json", "fields": {"hero.lead": 10 ** 9}}, "whole number"))
-    check("a file name with a path is refused at startup", refuses({"file": "../x.json", "fields": {"hero.lead": 10}}, "file name"))
+    check("a key that is not dotted lowercase words is refused at startup",
+          refuses({"file": "x.json", "fields": {"Hero Lead": 10}}, "lowercase words"))
+    check("a limit that is not a whole number is refused at startup",
+          refuses({"file": "x.json", "fields": {"hero.lead": "10"}}, "whole number"))
+    check("a huge limit is refused at startup",
+          refuses({"file": "x.json", "fields": {"hero.lead": 10 ** 9}}, "whole number"))
+    check("a file name with a path is refused at startup",
+          refuses({"file": "../x.json", "fields": {"hero.lead": 10}}, "file name"))
 
     check("the real dev database was not touched",
           real_before == (sha256(REAL_DB) if os.path.exists(REAL_DB) else None))

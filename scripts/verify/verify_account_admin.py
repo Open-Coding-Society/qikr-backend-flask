@@ -106,16 +106,19 @@ def main():
             check("a deactivated account is refused on protected endpoints (403)", m.get("/api/user").status_code == 403)
         check("a deactivated Mentor can be verified again (reactivation)",
               c.post("/api/user/zz_mentor/verify", json={}).status_code == 200 and get("zz_mentor")["active"] is True)
-        check("deactivating an unknown uid is 404", c.post("/api/user/zz_nobody/deactivate", json={}).status_code == 404)
+        check("deactivating an unknown uid is 404",
+              c.post("/api/user/zz_nobody/deactivate", json={}).status_code == 404)
     with app.test_client() as c:
         login_api(c, "zz_admin")
-        check("an Admin can deactivate too", c.post("/api/user/zz_mentor_lapsed/deactivate", json={}).status_code == 200)
+        check("an Admin can deactivate too",
+              c.post("/api/user/zz_mentor_lapsed/deactivate", json={}).status_code == 200)
 
     # the table's buttons call the API with only the page's own login session (no separate token)
     with app.test_client() as c:
         c.post("/login", data={"username": "zz_teacher", "password": PASSWORD})
         check("the buttons work with the table page's own login session: Deactivate",
-              c.post("/api/user/zz_mentor/deactivate", json={}).status_code == 200 and get("zz_mentor")["active"] is False)
+              c.post("/api/user/zz_mentor/deactivate", json={}).status_code == 200
+              and get("zz_mentor")["active"] is False)
         check("the buttons work with the table page's own login session: Activate",
               c.post("/api/user/zz_mentor/verify", json={}).status_code == 200 and get("zz_mentor")["active"] is True)
         # a cross-site page can post a form or a bodyless request with the session cookie, but not a
@@ -214,7 +217,8 @@ def main():
     with app.test_client() as c:
         login_api(c, "zz_admin")
         check("an Admin can deactivate another Admin while another active Admin remains",
-              c.post("/api/user/zz_admin2/deactivate", json={}).status_code == 200 and get("zz_admin2")["active"] is False)
+              c.post("/api/user/zz_admin2/deactivate", json={}).status_code == 200
+              and get("zz_admin2")["active"] is False)
         r = c.post("/api/user/zz_admin/deactivate", json={})
         check("the last active Admin cannot be deactivated (409), not even by themselves",
               r.status_code == 409 and get("zz_admin")["active"] is True, f"{r.status_code} {r.get_json()}")

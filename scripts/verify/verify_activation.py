@@ -176,7 +176,8 @@ def main():
                 check(f"admin-create refuses accountType '{bad}'", r.status_code == 400)
         with app.test_client() as c:
             login(c, "zz_admin")
-            check("an admin can verify a mentor too", c.post("/api/user/zz_mentor_tok/verify", json={}).status_code == 200
+            check("an admin can verify a mentor too",
+                  c.post("/api/user/zz_mentor_tok/verify", json={}).status_code == 200
                   and get("zz_mentor_tok")["active"])
         with app.test_client() as c:
             login(c, "zz_student")
@@ -206,7 +207,8 @@ def main():
                 check("an account type added to the data can be created by staff",
                       r.status_code == 200 and u and u["role"] == "Observer" and u["active"] is False, f"{r.status_code} {u}")
                 check("and is verified by staff, not by Google",
-                      c.post("/api/user/zz_observer/verify", json={}).status_code == 200 and get("zz_observer")["active"])
+                      c.post("/api/user/zz_observer/verify", json={}).status_code == 200
+                      and get("zz_observer")["active"])
             with app.app_context():
                 probe = User(name="Probe", uid="zz_probe30", password=PASSWORD)
                 probe.active = True

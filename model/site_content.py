@@ -7,7 +7,8 @@
 
 Only the changed text is stored: a key with no saved text shows the page's own words, and saving an empty
 text for a key removes it. The text is plain text: the page puts it in with textContent, never as HTML.
-Reading and writing follow hacks/jokes.py: one JSON file, a shared lock to read and an exclusive one to write (here on a\nlock file beside it, so a save can replace the store whole).
+Reading and writing follow hacks/jokes.py: one JSON file, a shared lock to read and an exclusive one to write (here on a
+lock file beside it, so a save can replace the store whole).
 The data file is read once, at startup, and bad data stops the app there with a message naming the key.
 load(path) reads another copy instead.
 """
@@ -127,7 +128,8 @@ def save(changes):
         try:
             data = _load(path)
             if data is None:
-                raise SiteContentError(f"The saved site text in {RULES['file']} can't be read; fix or remove that file first")
+                raise SiteContentError(
+                    f"The saved site text in {RULES['file']} can't be read; fix or remove that file first")
             for key, text in changes.items():
                 if text:
                     data[key] = text
