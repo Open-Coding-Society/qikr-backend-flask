@@ -1,7 +1,7 @@
 version: '3'
 services:
   web:
-    image: flask_open
+    image: qikr_flask
     build: .
     env_file:
       - .env # This file is optional; defaults will be used if it does not exist
@@ -12,14 +12,14 @@ services:
     restart: unless-stopped
 
   socketio:
-    image: socket_open
+    image: qikr_flask_socket
     build: ./socket
     ports:
       - "8500:8500"
     restart: unless-stopped
 
   code_runner:
-    image: flask_runner
+    image: qikr_flask_runner
     build: ./runner
     cap_drop:
       - ALL
