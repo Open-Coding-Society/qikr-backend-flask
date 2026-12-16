@@ -39,6 +39,7 @@ from api.snapshot_proxy import snapshot_proxy
 from api.rfid_api import rfid_api
 from api.presence_api import presence_api
 from api.event import event_api
+from api.site_content_api import site_content_api  # Site text an Admin can change from the admin page
 from api.jarvis_api import jarvis_api
 #from api.announcement import announcement_api ##temporary revert
 
@@ -105,6 +106,7 @@ app.register_blueprint(snapshot_proxy)  # Register the snapshot proxy API
 app.register_blueprint(rfid_api)  # Register the RFID attendance API
 app.register_blueprint(presence_api)  # Register the generic presence event API
 app.register_blueprint(event_api)  # Events: the Event Service (api/event.py)
+app.register_blueprint(site_content_api)  # Site text: GET for anyone, PUT for an Admin (api/site_content_api.py)
 app.register_blueprint(jarvis_api)  # Jarvis: events and state reported by the Mac Mini monitor
 # app.register_blueprint(announcement_api) ##temporary revert
 
