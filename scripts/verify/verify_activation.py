@@ -151,14 +151,14 @@ def main():
         # verify (1a) and admin-create (1b)
         with app.test_client() as c:
             login(c, "zz_teacher")
-            r = c.post("/api/user/zz_mentor/verify")
+            r = c.post("/api/user/zz_mentor/verify", json={})
             m = get("zz_mentor")
             check("teacher verify activates and stamps last_verified",
                   r.status_code == 200 and m["active"] and m["state"] == "active_verified", str(m))
             with app.test_client() as c2:
                 login(c2, "zz_mentor")
                 check("a verified mentor now passes", c2.get("/api/id").status_code == 200)
-            check("verifying an unknown uid is 404", c.post("/api/user/zz_nobody/verify").status_code == 404)
+            check("verifying an unknown uid is 404", c.post("/api/user/zz_nobody/verify", json={}).status_code == 404)
             r = c.post("/api/user/admin-create", json=dict(name="Staff Made", uid="zz_made_mentor",
                                                            password=PASSWORD, accountType="mentor"))
             u = get("zz_made_mentor")
@@ -167,7 +167,7 @@ def main():
             r = c.post("/api/user/admin-create", json=dict(name="Staff Made", uid="zz_made_student",
                                                            password=PASSWORD, accountType="student"))
             check("admin-create does not create students", r.status_code == 400 and get("zz_made_student") is None)
-            r = c.post("/api/user/zz_no_token/verify")
+            r = c.post("/api/user/zz_no_token/verify", json={})
             check("a Teacher can verify and activate a student",
                   r.status_code == 200 and get("zz_no_token")["active"] is True, f"{r.status_code} {get('zz_no_token')}")
             for bad in ("teacher", "admin", ""):
@@ -176,7 +176,7 @@ def main():
                 check(f"admin-create refuses accountType '{bad}'", r.status_code == 400)
         with app.test_client() as c:
             login(c, "zz_admin")
-            check("an admin can verify a mentor too", c.post("/api/user/zz_mentor_tok/verify").status_code == 200
+            check("an admin can verify a mentor too", c.post("/api/user/zz_mentor_tok/verify", json={}).status_code == 200
                   and get("zz_mentor_tok")["active"])
         with app.test_client() as c:
             login(c, "zz_student")
@@ -206,7 +206,7 @@ def main():
                 check("an account type added to the data can be created by staff",
                       r.status_code == 200 and u and u["role"] == "Observer" and u["active"] is False, f"{r.status_code} {u}")
                 check("and is verified by staff, not by Google",
-                      c.post("/api/user/zz_observer/verify").status_code == 200 and get("zz_observer")["active"])
+                      c.post("/api/user/zz_observer/verify", json={}).status_code == 200 and get("zz_observer")["active"])
             with app.app_context():
                 probe = User(name="Probe", uid="zz_probe30", password=PASSWORD)
                 probe.active = True

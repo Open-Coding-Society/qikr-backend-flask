@@ -24,6 +24,9 @@ Accept: application/json
 # @note A new Mentor is inactive and gets 403 "Account pending verification" on protected endpoints until a Teacher or Admin verifies it.
 POST {{baseUrl}}/api/user/{{testUid}}/verify
 Accept: application/json
+Content-Type: application/json
+
+{}
 
 ### 2. Read logged-in user from cookie (expect 200 and role Admin)
 # @name currentUser
